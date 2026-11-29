@@ -210,6 +210,22 @@ serve(async (req) => {
       );
     }
 
+    if (movementData.variant_id) {
+      const { data: variant } = await supabaseAdmin
+        .from('product_variants')
+        .select('id')
+        .eq('id', movementData.variant_id)
+        .eq('product_id', movementData.product_id)
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+      if (!variant) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'Variant not found', code: 'VARIANT_NOT_FOUND' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
     // 3. For outgoing movements, check stock availability — TENANT-SCOPED
     if (movementData.movement_type === 'out' || movementData.movement_type === 'transfer') {
       console.log('[stock-movement] Checking stock availability...');

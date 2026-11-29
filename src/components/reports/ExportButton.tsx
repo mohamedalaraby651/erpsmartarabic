@@ -79,7 +79,17 @@ export function ExportButton({ data, filename, headers }: ExportButtonProps) {
           })
         : data;
 
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
+      // Neutralize spreadsheet formulas (=, +, -, @, tab, CR) in text cells
+      const safeData = exportData.map((row) => {
+        const out: Record<string, any> = {};
+        Object.keys(row).forEach((k) => {
+          const v = row[k];
+          out[k] = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+        });
+        return out;
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(safeData);
       const csv = XLSX.utils.sheet_to_csv(worksheet);
       
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });

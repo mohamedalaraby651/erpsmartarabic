@@ -95,8 +95,20 @@ Deno.serve(async (req) => {
 
     // Always echo back for stdout capture (cloud log retention)
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const redactPII = (v: unknown): unknown => {
+      if (typeof v === 'string') {
+        return v
+          .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+          .replace(/\+?\d[\d\s-]{7,}\d/g, '[phone]');
+      }
+      if (Array.isArray(v)) return v.map(redactPII);
+      if (v && typeof v === 'object') {
+        return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, redactPII(x)]));
+      }
+      return v;
+    };
     console.log(JSON.stringify({
-      ...body,
+      ...(redactPII(body) as Record<string, unknown>),
       user_id: userId,
       tenant_id: tenantId,
       ip,

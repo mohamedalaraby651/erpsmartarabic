@@ -148,6 +148,13 @@
       "when": 1795796902577,
       "tag": "0020_customer_profile_v19_additive",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795944967406,
+      "tag": "0021_security_fixes_tenant_and_limits",
+      "breakpoints": true
     }
   ]
 }

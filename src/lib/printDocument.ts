@@ -30,11 +30,16 @@ export async function printHtmlDocument(opts: {
     fontFamily,
     localFontUrl,
     googleFontFamily,
-    brandColor = '#1e40af',
+    brandColor: rawBrandColor = '#1e40af',
     defaultPaperSize = 'A4',
     defaultOrientation = 'portrait',
     autoPrint = false,
   } = opts;
+
+  // Only accept plain CSS color values so stored settings cannot break out of <style>.
+  const brandColor = /^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-zA-Z]{3,20})$/.test(String(rawBrandColor).trim())
+    ? String(rawBrandColor).trim()
+    : '#1e40af';
 
   // Decide local vs remote BEFORE writing the document so the head is final.
   const useLocal = !!localFontUrl && (await isLocalFontAvailable(localFontUrl));
