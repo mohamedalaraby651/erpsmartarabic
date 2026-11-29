@@ -9,6 +9,8 @@ import { formatEGP } from "@/lib/format/money";
 import { invoiceRemaining, overdueDays } from "@/lib/customers/profileMetrics";
 import { customerProfileRepository } from "@/lib/repositories/customerProfileRepository";
 import type { CustomerProfileV19 } from "@/hooks/customers/useCustomerProfileV19";
+import type { Database } from "@/integrations/supabase/types";
+type Invoice = Database["public"]["Tables"]["invoices"]["Row"];
 import { ExpandableInvoiceRow } from "./ExpandableInvoiceRow";
 import { fmtDate } from "./methods";
 import { Pill, type Tone } from "./ui";
