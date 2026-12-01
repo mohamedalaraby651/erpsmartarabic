@@ -1,15 +1,20 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { PrintTemplate } from "./PrintTemplate";
+import { InvoiceV23Preview } from './invoiceV23/InvoiceV23Preview';
+import { buildInvoiceV23Document, type InvoiceV23Document } from '@/lib/pdf/invoiceV23/buildDocument';
+import { toInvoiceV23Data } from '@/lib/pdf/invoiceV23/model';
+import { resolveSettings } from '@/lib/pdf/invoiceV23/settings';
+import { printInvoiceV23, downloadInvoiceV23Pdf } from '@/lib/pdf/invoiceV23/output';
+import { useBrandingLogo } from '@/hooks/useBrandingLogo';
 import { Button } from "@/components/ui/button";
 import { Printer, Download, Loader2 } from "lucide-react";
-import { routePdfRequest } from "@/lib/pdf/routing/routePdfRequest";
+
 import { toast } from "sonner";
 import { logErrorSafely } from "@/lib/errorHandler";
-import { printHtmlDocument } from "@/lib/printDocument";
-import { AVAILABLE_FONTS, type PdfFontKey } from "@/lib/arabicFont";
-import { useTenant } from "@/hooks/useTenant";
+
+
+
 import {
   Dialog,
   DialogContent,
@@ -23,27 +28,13 @@ interface InvoicePrintViewProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const paymentMethodLabels: Record<string, string> = {
-  cash: "نقداً",
-  bank_transfer: "تحويل بنكي",
-  credit: "آجل",
-  installment: "تقسيط",
-  advance_payment: "دفعة مقدمة",
-};
-
-const paymentStatusLabels: Record<string, string> = {
-  pending: "معلق",
-  partial: "مدفوع جزئياً",
-  paid: "مدفوع",
-  overdue: "متأخر",
-};
-
 export function InvoicePrintView({ invoiceId, open, onOpenChange }: InvoicePrintViewProps) {
   const [downloading, setDownloading] = useState(false);
-  const printRef = useRef<HTMLDivElement>(null);
-  const { tenantId } = useTenant();
+  const [printing, setPrinting] = useState(false);
+  const [document, setDocument] = useState<InvoiceV23Document | null>(null);
+  const [renderError, setRenderError] = useState(false);
 
-  const { data: settings } = useQuery({
+  const { data: settings, isPending: settingsPending, error: settingsError } = useQuery({
     queryKey: ["company-settings"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -55,7 +46,7 @@ export function InvoicePrintView({ invoiceId, open, onOpenChange }: InvoicePrint
     },
   });
 
-  const { data: invoice } = useQuery({
+  const { data: invoice, error: invoiceError } = useQuery({
     queryKey: ["invoice-print", invoiceId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -69,12 +60,12 @@ export function InvoicePrintView({ invoiceId, open, onOpenChange }: InvoicePrint
     enabled: !!invoiceId && open,
   });
 
-  const { data: items } = useQuery({
+  const { data: items, error: itemsError } = useQuery({
     queryKey: ["invoice-items-print", invoiceId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("invoice_items")
-        .select(`*, products (name)`)
+        .select(`*, products (*)`)
         .eq("invoice_id", invoiceId);
       if (error) throw error;
       return data;
@@ -82,58 +73,51 @@ export function InvoicePrintView({ invoiceId, open, onOpenChange }: InvoicePrint
     enabled: !!invoiceId && open,
   });
 
-  const handlePrint = () => {
-    const node = printRef.current;
-    if (!node) {
-      window.print();
-      return;
-    }
-    const fontKey = (settings?.pdf_font as PdfFontKey) || 'cairo';
-    const fontConfig = AVAILABLE_FONTS.find((f) => f.key === fontKey) || AVAILABLE_FONTS[0];
-    // First URL is the local /fonts/... candidate (see arabicFont.ts)
-    const localUrl = fontConfig.urls.find((u) => u.startsWith('/fonts/'));
-    void printHtmlDocument({
-      title: `فاتورة ${invoice?.invoice_number ?? ''}`.trim(),
-      bodyHtml: node.outerHTML,
-      fontFamily: fontConfig.displayName,
-      localFontUrl: localUrl,
-      googleFontFamily: fontConfig.googleFontFamily,
-      brandColor: settings?.primary_color || '#1e40af',
-    });
-  };
+  const { logoUrl, isPending: logoPending } = useBrandingLogo(settings?.logo_url);
+  useEffect(() => {
+    let cancelled = false;
+    setDocument(null);
+    setRenderError(false);
+    if (!open || !invoice || !items || settingsPending || logoPending) return;
+    void buildInvoiceV23Document(toInvoiceV23Data(invoice, items, settings, logoUrl), resolveSettings(settings))
+      .then((result) => { if (!cancelled) setDocument(result); })
+      .catch((error) => {
+        if (!cancelled) { setRenderError(true); logErrorSafely('InvoiceV23', error); }
+      });
+    return () => { cancelled = true; };
+  }, [open, invoice, items, settings, settingsPending, logoUrl, logoPending]);
 
+  const handlePrint = async () => {
+    if (!document) return;
+    setPrinting(true);
+    try { await printInvoiceV23(document); }
+    catch (error) { logErrorSafely('InvoiceV23Print', error); toast.error('تعذرت طباعة الفاتورة'); }
+    finally { setPrinting(false); }
+  };
   const handleDownloadPDF = async () => {
-    if (!invoice || !items) return;
+    if (!document) return;
     setDownloading(true);
     try {
-      await routePdfRequest({
-        docType: 'invoice',
-        data: { ...invoice, items },
-        tenantId: tenantId ?? (invoice as { tenant_id?: string }).tenant_id ?? null,
-      });
-      toast.success("تم تحميل ملف PDF بنجاح");
+      await downloadInvoiceV23Pdf(document);
+      toast.success('تم تحميل ملف PDF بنجاح');
     } catch (error) {
-      logErrorSafely('InvoicePrintView', error);
-      toast.error("فشل في إنشاء ملف PDF");
-    } finally {
-      setDownloading(false);
-    }
+      logErrorSafely('InvoiceV23Pdf', error);
+      toast.error('فشل في إنشاء ملف PDF');
+    } finally { setDownloading(false); }
   };
-
-  if (!invoice || !items) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%-1rem)] max-w-4xl max-h-[90vh] overflow-y-auto p-3 sm:p-6">
         <DialogHeader className="print:hidden">
-          <DialogTitle className="flex items-center justify-between">
+          <DialogTitle className="flex flex-wrap items-center justify-between gap-3 pr-5">
             <span>معاينة الفاتورة</span>
             <div className="flex gap-2">
-              <Button variant="outline" onClick={handleDownloadPDF} disabled={downloading}>
+              <Button variant="outline" onClick={handleDownloadPDF} disabled={downloading || !document || printing}>
                 {downloading ? <Loader2 className="h-4 w-4 ml-2 animate-spin" /> : <Download className="h-4 w-4 ml-2" />}
                 تحميل PDF
               </Button>
-              <Button onClick={handlePrint}>
+              <Button onClick={handlePrint} disabled={!document || printing || downloading}>
                 <Printer className="h-4 w-4 ml-2" />
                 طباعة
               </Button>
@@ -141,38 +125,10 @@ export function InvoicePrintView({ invoiceId, open, onOpenChange }: InvoicePrint
           </DialogTitle>
         </DialogHeader>
 
-        <div ref={printRef}>
-          <PrintTemplate
-            companyName={settings?.company_name || "شركتي"}
-            companyAddress={settings?.address || undefined}
-            companyPhone={settings?.phone || undefined}
-            companyEmail={settings?.email || undefined}
-            taxNumber={settings?.tax_number || undefined}
-            logoUrl={settings?.logo_url || undefined}
-            primaryColor={settings?.primary_color || undefined}
-            secondaryColor={settings?.secondary_color || undefined}
-            documentTitle="فاتورة"
-            documentNumber={invoice.invoice_number}
-            documentDate={invoice.created_at}
-            dueDate={invoice.due_date || undefined}
-            customerName={invoice.customers?.name}
-            customerPhone={invoice.customers?.phone || undefined}
-            items={items.map((item) => ({
-              name: item.products?.name || "منتج",
-              quantity: item.quantity,
-              unitPrice: Number(item.unit_price),
-              discount: item.discount_percentage || 0,
-              total: Number(item.total_price),
-            }))}
-            subtotal={Number(invoice.subtotal)}
-            discount={invoice.discount_amount ? Number(invoice.discount_amount) : undefined}
-            tax={invoice.tax_amount ? Number(invoice.tax_amount) : undefined}
-            total={Number(invoice.total_amount)}
-            notes={invoice.notes || undefined}
-            paymentMethod={paymentMethodLabels[invoice.payment_method]}
-            paymentStatus={paymentStatusLabels[invoice.payment_status]}
-          />
-        </div>
+        {document ? <InvoiceV23Preview document={document} /> :
+          renderError || invoiceError || itemsError || settingsError ?
+            <p role="alert" className="py-12 text-center text-destructive">تعذر تحميل معاينة الفاتورة</p> :
+            <div role="status" className="flex justify-center py-12"><Loader2 className="size-6 animate-spin" aria-label="جاري تجهيز الفاتورة" /></div>}
       </DialogContent>
     </Dialog>
   );

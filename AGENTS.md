@@ -14,3 +14,4 @@
 - Attachment preview/download resolves stored paths through the shared private-storage signing helper at action time; saved URLs are not permanent access authority.- Customer profile (v19) desktop layout lives in src/components/customers/profile and reads through useCustomerProfileV19 sharing useCustomerDetail cache keys; mobile view stays separate to avoid regressions.
 - Payment promises and customer contacts are tenant-scoped tables without delete grants; promises end by status change so collection history is never lost.
 - Customer profile figures (outstanding, credit use = outstanding ÷ credit limit, aging) come from src/lib/customers/profileMetrics.ts so UI and tests share one formula.
+- Invoice v23 output uses a font-embedded, measured, isolated A4 document shared by preview, browser print and per-sheet PDF rasterization using existing packages; explicit sheets prevent divergent page breaks and avoid leaking print styles into the ERP.

@@ -209,3 +209,8 @@
 ## Public landing + CI — 2026-11-26
 - [x] Public landing at "/", dashboard at "/dashboard", redirect logic with tests.
 - [x] CI workflow `.github/workflows/ci.yml` (install, lint, type check, tests).
+
+## Invoice v23 Phase 1 — 2026-11-30
+- [x] Isolated six-column A4 renderer, stored totals, Cairo, unit fallback; no database migration.
+- [x] Actual row-height pagination, scaled in-dialog preview, same-document print and PDF wiring.
+- [ ] Focused tests and authenticated read-only preview/print/PDF verification, desktop/mobile and 25+ rows.

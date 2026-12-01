@@ -12,7 +12,8 @@ export function esc(v: unknown): string {
 }
 
 function cell(id: InvoiceColumnId, rowNo: number, d: InvoiceV23Data, i: number): string {
-  const it = d.items[i]!;
+  const it = d.items[i];
+  if (!it) throw new Error('Invalid invoice row');
   switch (id) {
     case 'index': return `<td class="c-index num">${rowNo}</td>`;
     case 'item': return `<td class="c-item">${esc(it.name)}</td>`;
@@ -38,7 +39,7 @@ function header(d: InvoiceV23Data, s: InvoicePrintSettings): string {
   if (s.header.showAddress && c.address) pillParts.push(`<span><b>العنوان:</b> ${esc(c.address)}</span>`);
   if (s.header.showPhone && c.phone) pillParts.push(`<span><b>الهاتف:</b> <span class="num">${esc(c.phone)}</span></span>`);
   const pill = pillParts.length ? `<div class="pill">${pillParts.join('<i class="dot"></i>')}</div>` : '';
-  const logo = s.header.showLogo && c.logoUrl ? `<img class="logo" src="${esc(c.logoUrl)}" alt="" crossorigin="anonymous" />` : '';
+  const logo = s.header.showLogo && c.logoUrl && /^data:image\/(png|jpeg|webp);base64,/.test(c.logoUrl) ? `<img class="logo" src="${esc(c.logoUrl)}" alt="" crossorigin="anonymous" />` : '';
   const activity = s.header.showActivity && c.activity ? `<div class="activity">${esc(c.activity)}</div>` : '';
   const longNo = d.invoiceNumber.length > 8 ? ' long' : '';
   return `<div class="hdr">
@@ -65,7 +66,7 @@ function bottom(d: InvoiceV23Data, s: InvoicePrintSettings): string {
   rows.push(`<div class="remain"><span>المتبقي</span><span class="num">${formatMoney(d.remaining)}</span></div>`);
   const notesText = d.notes ?? s.texts.notes;
   const notes = s.sections.notes
-    ? `<div class="notes"><div><h5>ملاحظات</h5><p>${esc(notesText)}</p></div>${s.texts.terms ? `<div><h5>شروط الدفع</h5><p>${esc(s.texts.terms)}</p></div>` : ''}</div>`
+    ? `<div class="notes"><div><h5>ملاحظات</h5><p>${esc(notesText)}</p></div><div><h5>شروط الدفع</h5><p>${esc(s.texts.terms)}</p></div></div>`
     : '<div style="flex:1"></div>';
   const sigs = s.sections.signatures
     ? `<div class="sigs"><div class="sig">${esc(s.texts.sellerSignature)}</div><div class="sig">${esc(s.texts.stamp)}</div><div class="sig">${esc(s.texts.receiverSignature)}</div></div>`
