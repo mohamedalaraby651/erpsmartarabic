@@ -83,7 +83,7 @@ const SodRulesPage = () => {
       const payload = {
         name: values.name,
         description: values.description || null,
-        conflicting_actions: values.conflicting_actions as unknown as Json,
+        conflicting_actions: values.conflicting_actions as unknown as NonNullable<Json>,
         is_active: values.is_active,
       };
       if (editingId) {

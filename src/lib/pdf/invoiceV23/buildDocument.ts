@@ -1,4 +1,4 @@
-import { resolveFont } from '../fonts/fontRegistry';
+import cairoAsset from '@/assets/invoice-cairo.ttf.asset.json';
 import { esc, renderInvoiceV23Html } from './renderHtml';
 import { invoiceV23Css } from './styles';
 import { mountInvoiceDocument } from './measure';
@@ -30,9 +30,16 @@ async function inlineLogo(url: string): Promise<string> {
 
 /** One measured, font-embedded document, reused for preview, print and PDF. */
 export async function buildInvoiceV23Document(data: InvoiceV23Data, settings: InvoicePrintSettings): Promise<InvoiceV23Document> {
-  const font = await resolveFont('cairo');
-  if (font.key !== 'cairo') throw new Error('Cairo is unavailable; cannot render the approved invoice');
-  const fontCss = `@font-face{font-family:'Cairo';src:url(data:font/ttf;base64,${font.base64.replace(/^data:[^;]+;base64,/, '')}) format('truetype');font-weight:400;font-display:block;}`;
+  const response = await fetch(cairoAsset.url);
+  if (!response.ok) throw new Error('Cairo is unavailable; cannot render the approved invoice');
+  const blob = await response.blob();
+  const fontUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid Cairo font'));
+    reader.onerror = () => reject(new Error('Cairo could not be loaded'));
+    reader.readAsDataURL(blob);
+  });
+  const fontCss = `@font-face{font-family:'Cairo';src:url('${fontUrl}') format('truetype');font-weight:100 900;font-display:block;}`;
   const css = fontCss + invoiceV23Css(settings.primaryColor);
   const source: InvoiceV23Data = { ...data, company: { ...data.company } };
   if (source.company.logoUrl) source.company.logoUrl = await inlineLogo(source.company.logoUrl);

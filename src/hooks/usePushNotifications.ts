@@ -132,7 +132,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
           .from('push_subscriptions')
           .upsert({
             user_id: user.id,
-            subscription: subscriptionJSON as unknown as import('@/integrations/supabase/types').Json,
+            subscription: subscriptionJSON as unknown as NonNullable<import('@/integrations/supabase/types').Json>,
             device_info: {
               userAgent: navigator.userAgent,
               platform: navigator.platform,
