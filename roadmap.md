@@ -213,4 +213,6 @@
 ## Invoice v23 Phase 1 — 2026-11-30
 - [x] Isolated six-column A4 renderer, stored totals, Cairo, unit fallback; no database migration.
 - [x] Actual row-height pagination, scaled in-dialog preview, same-document print and PDF wiring.
-- [ ] Focused tests and authenticated read-only preview/print/PDF verification, desktop/mobile and 25+ rows.
+- [x] Eleven focused tests; browser test inputs at 390/768/1280/1440 without overflow; 12/25/60 rows produce 1/2/3 pages; multiline rows preserved, repeated headers, last-page totals, native print invocation and PDF download checked.
+- [ ] Real signed-in invoice/logo verification: blocked because the requesting account could not be matched; no test account or database rows created.
+- [ ] Exact visual acceptance: preview/PDF inspected; PDF rasterization still shows text-baseline differences from browser preview. Do not claim pixel-identical output until resolved and rechecked with the real company logo.
