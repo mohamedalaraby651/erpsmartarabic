@@ -24,6 +24,7 @@ export interface InvoiceV23Data {
   items: InvoiceV23Item[];
   subtotal: number;
   discount: number;
+  tax: number;
   total: number;
   paid: number;
   remaining: number;
@@ -64,6 +65,7 @@ interface RawInvoice {
   payment_method?: string | null;
   subtotal?: number | string | null;
   discount_amount?: number | string | null;
+  tax_amount?: number | string | null;
   total_amount?: number | string | null;
   paid_amount?: number | string | null;
   notes?: string | null;
@@ -105,6 +107,7 @@ export function toInvoiceV23Data(
     })),
     subtotal: round2(num(invoice.subtotal)),
     discount: round2(num(invoice.discount_amount)),
+    tax: round2(num(invoice.tax_amount)),
     total,
     paid,
     remaining: round2(total - paid),

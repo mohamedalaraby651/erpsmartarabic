@@ -10,10 +10,10 @@ export const LAYOUT = {
   padX: 30,
   headerBlock: 212, // header + rule + info cards + gap before the table
   miniHeader: 56, // continuation mini-header + gap
-  tableHead: 33,
+  tableHead: 46,
   footer: 18,
   lastPageReserve: 220, // bottom block + signatures + gaps
-  rowH: 34.5,
+  rowH: 43.5,
 } as const;
 
 const CONTENT = LAYOUT.pageH - LAYOUT.padTop - LAYOUT.padBottom;

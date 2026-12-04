@@ -25,7 +25,7 @@ export async function mountInvoiceDocument(html: string): Promise<{ frame: HTMLI
 
 /** Shrink unusually long one-line identifiers within their existing fixed boxes. */
 export function fitInvoiceText(doc: Document): void {
-  for (const element of doc.querySelectorAll<HTMLElement>('.cname,.activity,.pill,.ncard .no,.icard .line')) {
+  for (const element of doc.querySelectorAll<HTMLElement>('.cname,.activity,.pill,.icard .line')) {
     const win = doc.defaultView;
     if (!win) continue;
     let size = parseFloat(win.getComputedStyle(element).fontSize);

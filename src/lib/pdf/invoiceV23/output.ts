@@ -22,7 +22,7 @@ export async function downloadInvoiceV23Pdf(document: InvoiceV23Document): Promi
     const sheets = Array.from(mounted.doc.querySelectorAll<HTMLElement>('.sheet'));
     for (const [index, sheet] of sheets.entries()) {
       if (index > 0) pdf.addPage('a4', 'portrait');
-      const canvas = await html2canvas(sheet, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+      const canvas = await html2canvas(sheet, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
       pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
       canvas.width = 0; canvas.height = 0;
     }

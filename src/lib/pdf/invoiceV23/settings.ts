@@ -18,14 +18,19 @@ export interface InvoicePrintSettings {
     customer: boolean;
     payment: boolean;
     discountRow: boolean;
+    taxRow: boolean;
     paidRow: boolean;
     notes: boolean;
     signatures: boolean;
     footer: boolean;
   };
   columns: InvoiceColumn[];
+  /** Plain editable texts; line breaks are kept as written. */
   texts: {
+    activity: string;
+    paymentMethod: string;
     notes: string;
+    notesDisclaimer: string;
     terms: string;
     sellerSignature: string;
     stamp: string;
@@ -52,6 +57,7 @@ export const DEFAULT_INVOICE_PRINT_SETTINGS: InvoicePrintSettings = {
     customer: true,
     payment: true,
     discountRow: true,
+    taxRow: true,
     paidRow: true,
     notes: true,
     signatures: true,
@@ -59,8 +65,11 @@ export const DEFAULT_INVOICE_PRINT_SETTINGS: InvoicePrintSettings = {
   },
   columns: DEFAULT_COLUMNS,
   texts: {
+    activity: 'لتوريد معدات الدواجن الحديثة',
+    paymentMethod: '',
     notes: 'شكرا لتعاملكم معنا',
-    terms: '',
+    notesDisclaimer: 'الأسعار قابلة للزيادة والنقص حسب المواصفات الفنية المطلوبة، وذلك على أفضل الخامات.',
+    terms: 'السداد خلال 30 يوماً من تاريخ الفاتورة',
     sellerSignature: 'توقيع البائع',
     stamp: 'ختم الشركة',
     receiverSignature: 'توقيع المستلم',
@@ -81,6 +90,9 @@ export function resolveSettings(
   const color = (company?.primary_color ?? '').trim();
   return {
     ...DEFAULT_INVOICE_PRINT_SETTINGS,
+    header: { ...DEFAULT_INVOICE_PRINT_SETTINGS.header },
+    sections: { ...DEFAULT_INVOICE_PRINT_SETTINGS.sections },
+    texts: { ...DEFAULT_INVOICE_PRINT_SETTINGS.texts },
     columns: DEFAULT_COLUMNS.map((c) => ({ ...c })),
     primaryColor: COLOR_RE.test(color) ? color : DEFAULT_PRIMARY,
   };

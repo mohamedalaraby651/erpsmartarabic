@@ -40,20 +40,22 @@ function header(d: InvoiceV23Data, s: InvoicePrintSettings): string {
   if (s.header.showPhone && c.phone) pillParts.push(`<span><b>الهاتف:</b> <span class="num">${esc(c.phone)}</span></span>`);
   const pill = pillParts.length ? `<div class="pill">${pillParts.join('<i class="dot"></i>')}</div>` : '';
   const logo = s.header.showLogo && c.logoUrl && /^data:image\/(png|jpeg|webp);base64,/.test(c.logoUrl) ? `<img class="logo" src="${esc(c.logoUrl)}" alt="" crossorigin="anonymous" />` : '';
-  const activity = s.header.showActivity && c.activity ? `<div class="activity">${esc(c.activity)}</div>` : '';
-  const longNo = d.invoiceNumber.length > 8 ? ' long' : '';
+  const activityText = s.texts.activity.trim();
+  const activity = s.header.showActivity && activityText ? `<div class="activity">${esc(activityText)}</div>` : '';
   return `<div class="hdr">
   <div class="brand"><div class="brand-top">${logo}<div class="brand-text"><div class="cname">${esc(c.name)}</div>${activity}</div></div>${pill}</div>
-  <div class="ncard"><div class="strip">فاتورة مبيعات</div><div class="no num${longNo}">${esc(d.invoiceNumber)}</div><div class="dt"><b>التاريخ:</b><span class="num">${esc(d.date)}</span></div></div>
+  <div class="ncard"><div class="strip">فاتورة مبيعات</div><div class="no num">${esc(d.invoiceNumber)}</div><div class="dt"><b>التاريخ:</b><span class="num">${esc(d.date)}</span></div></div>
 </div><div class="rule"></div>`;
 }
 
 function info(d: InvoiceV23Data, s: InvoicePrintSettings): string {
   const cust = s.sections.customer
-    ? `<div class="icard"><h4>بيانات العميل</h4><div class="line"><b>${esc(d.customer.name)}</b><span class="num">${esc(d.customer.phone ?? '')}</span></div></div>`
+    ? `<div class="icard"><h4>بيانات العميل</h4><div class="line"><b>${esc(d.customer.name)}</b></div></div>`
     : '<div style="flex:1"></div>';
+  // Configured text wins; otherwise the invoice's own method, so the card stays truthful.
+  const method = s.texts.paymentMethod.trim() || d.paymentMethod || '—';
   const pay = s.sections.payment
-    ? `<div class="icard"><h4>بيانات الدفع</h4><div class="line"><span><span class="lbl">طريقة الدفع:</span> <b>${esc(d.paymentMethod ?? '—')}</b></span><span><span class="lbl">الاستحقاق:</span> <b class="num">${esc(d.dueDate ?? '—')}</b></span></div></div>`
+    ? `<div class="icard"><h4>بيانات الدفع</h4><div class="line"><span><span class="lbl">طريقة الدفع:</span> <b>${esc(method)}</b></span></div></div>`
     : '<div style="flex:1"></div>';
   return `<div class="info">${cust}${pay}</div>`;
 }
@@ -61,12 +63,16 @@ function info(d: InvoiceV23Data, s: InvoicePrintSettings): string {
 function bottom(d: InvoiceV23Data, s: InvoicePrintSettings): string {
   const rows: string[] = [`<div class="trow"><span>الإجمالي</span><span class="num">${formatMoney(d.subtotal)}</span></div>`];
   if (s.sections.discountRow) rows.push(`<div class="trow"><span>الخصم</span><span class="num">${formatMoney(d.discount)}</span></div>`);
+  if (s.sections.taxRow && d.tax > 0) rows.push(`<div class="trow"><span>الضريبة</span><span class="num">${formatMoney(d.tax)}</span></div>`);
   rows.push(`<div class="trow bold"><span>إجمالي الفاتورة</span><span class="num">${formatMoney(d.total)}</span></div>`);
   if (s.sections.paidRow) rows.push(`<div class="trow"><span>المدفوع</span><span class="num">${formatMoney(d.paid)}</span></div>`);
   rows.push(`<div class="remain"><span>المتبقي</span><span class="num">${formatMoney(d.remaining)}</span></div>`);
-  const notesText = d.notes ?? s.texts.notes;
-  const notes = s.sections.notes
-    ? `<div class="notes"><div><h5>ملاحظات</h5><p>${esc(notesText)}</p></div><div><h5>شروط الدفع</h5><p>${esc(s.texts.terms)}</p></div></div>`
+  const noteLines = [d.notes?.trim() || s.texts.notes.trim(), s.texts.notesDisclaimer.trim()].filter(Boolean);
+  const terms = s.texts.terms.trim();
+  const noteBlock = noteLines.length ? `<div><h5>ملاحظات</h5>${noteLines.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : '';
+  const termsBlock = terms ? `<div><h5>شروط الدفع</h5><p>${esc(terms)}</p></div>` : '';
+  const notes = s.sections.notes && (noteBlock || termsBlock)
+    ? `<div class="notes">${noteBlock}${termsBlock}</div>`
     : '<div style="flex:1"></div>';
   const sigs = s.sections.signatures
     ? `<div class="sigs"><div class="sig">${esc(s.texts.sellerSignature)}</div><div class="sig">${esc(s.texts.stamp)}</div><div class="sig">${esc(s.texts.receiverSignature)}</div></div>`

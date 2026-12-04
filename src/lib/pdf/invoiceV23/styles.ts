@@ -16,29 +16,28 @@ body { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; color: var(--invoic
 .sheet > * { flex-shrink: 0; }
 .r { color: var(--invoice-brand); }
 
-.hdr { height: 108px; min-width: 0; gap: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+.hdr { min-height: 108px; min-width: 0; gap: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
 .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 470px; min-width: 0; }
 .brand-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-text { display: flex; flex-direction: column; align-items: flex-start; }
 .logo { width: 52px; height: 72px; object-fit: contain; }
 .cname { font-size: 29px; font-weight: 800; line-height: 1.15; color: var(--invoice-brand); white-space: nowrap; }
-.activity { font-size: 18px; font-weight: 400; line-height: 1.2; color: var(--invoice-body-ink); white-space: nowrap; }
+.activity { font-size: 18px; font-weight: 400; line-height: 1.2; color: var(--invoice-body-ink); white-space: pre; }
 .pill { height: 23px; border: 1px solid var(--invoice-border); background: var(--invoice-muted); border-radius: 4px; padding: 0 18px;
   display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: var(--invoice-ink); white-space: nowrap; max-width: 100%; justify-content: center; }
 .pill b { color: var(--invoice-brand); font-weight: 700; }
 .pill .dot { width: 3px; height: 3px; background: var(--invoice-ink); display: inline-block; margin: 0 2px; }
-.ncard { width: 149px; flex-shrink: 0; border: 1px solid var(--invoice-border); border-radius: 6px; overflow: hidden;  }
+.ncard { min-width: 149px; flex-shrink: 0; border: 1px solid var(--invoice-border); border-radius: 6px; overflow: hidden;  }
 .ncard .strip { height: 27px; background: var(--invoice-brand); color: var(--invoice-paper); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.ncard .no { height: 46px; display: flex; align-items: center; justify-content: center; font-size: 25px; font-weight: 800; color: var(--invoice-ink); padding: 0 6px; white-space: nowrap; }
-.ncard .no.long { font-size: 15px; }
+.ncard .no { height: 46px; display: flex; align-items: center; justify-content: center; font-size: 25px; font-weight: 800; color: var(--invoice-ink); padding: 0 12px; white-space: nowrap; }
 .ncard .dt { height: 24px; border-top: 1px solid var(--invoice-border); background: var(--invoice-soft); display: flex; align-items: center; justify-content: center; font-size: 9.5px; gap: 3px; }
 .ncard .dt b { color: var(--invoice-brand); font-weight: 700; }
 .rule { height: 3px; background: var(--invoice-brand); margin-top: 8px; }
 
-.info { height: 64px; margin-top: 14px; display: flex; gap: 15px; }
-.icard { flex: 1; background: var(--invoice-muted); border-radius: 4px; border-right: 4px solid var(--invoice-brand); padding: 9px 14px 0 12px; }
+.info { min-height: 64px; margin-top: 14px; display: flex; gap: 15px; }
+.icard { flex: 1; background: var(--invoice-muted); border-radius: 4px; border-right: 4px solid var(--invoice-brand); padding: 9px 14px 9px 12px; }
 .icard h4 { font-size: 11px; font-weight: 700; color: var(--invoice-brand); line-height: 1.4; }
-.icard .line { margin-top: 9px; display: flex; justify-content: space-between; font-size: 11px; line-height: 1.4; white-space: nowrap; }
+.icard .line { margin-top: 9px; display: flex; justify-content: space-between; font-size: 11px; line-height: 1.4; white-space: pre; }
 .icard .line b { font-weight: 700; }
 .icard .lbl { color: var(--invoice-label); }
 
@@ -62,7 +61,7 @@ table.items th.c-total { font-weight: 700; }
 
 .spacer { flex: 1; min-height: 16px; }
 .bottom { min-height: 150px; display: flex; gap: 11px; flex-shrink: 0; }
-.notes { flex: 1; border: 1px solid var(--invoice-border); border-radius: 6px; padding: 14px 13px; display: flex; flex-direction: column; justify-content: space-between; }
+.notes { flex: 1; border: 1px solid var(--invoice-border); border-radius: 6px; padding: 14px 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
 .notes h5 { font-size: 11px; font-weight: 700; color: var(--invoice-brand); margin-bottom: 6px; }
 .notes p { font-size: 10px; line-height: 1.5; color: var(--invoice-body-ink); white-space: pre-wrap; }
 .totals { width: 250px; border: 1px solid var(--invoice-border); border-radius: 6px; padding: 0 12px 8px; display: flex; flex-direction: column; justify-content: flex-end; }

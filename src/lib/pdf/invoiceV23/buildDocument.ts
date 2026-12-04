@@ -5,6 +5,7 @@ import { mountInvoiceDocument } from './measure';
 import { paginateRows, LAYOUT } from './paginate';
 import type { InvoiceV23Data } from './model';
 import type { InvoicePrintSettings } from './settings';
+import { resolveFont } from '../fonts/fontRegistry';
 
 export interface InvoiceV23Document { html: string; css: string; pageCount: number; title: string; }
 
@@ -28,17 +29,27 @@ async function inlineLogo(url: string): Promise<string> {
   });
 }
 
+/** Bundled Cairo first; the shared font registry keeps printing alive if it is unreachable. */
+async function loadCairoDataUrl(): Promise<string> {
+  try {
+    const response = await fetch(cairoAsset.url);
+    if (!response.ok) throw new Error('Cairo asset unavailable');
+    const blob = await response.blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid Cairo font'));
+      reader.onerror = () => reject(new Error('Cairo could not be loaded'));
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    const font = await resolveFont('cairo');
+    return `data:font/ttf;base64,${font.base64}`;
+  }
+}
+
 /** One measured, font-embedded document, reused for preview, print and PDF. */
 export async function buildInvoiceV23Document(data: InvoiceV23Data, settings: InvoicePrintSettings): Promise<InvoiceV23Document> {
-  const response = await fetch(cairoAsset.url);
-  if (!response.ok) throw new Error('Cairo is unavailable; cannot render the approved invoice');
-  const blob = await response.blob();
-  const fontUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid Cairo font'));
-    reader.onerror = () => reject(new Error('Cairo could not be loaded'));
-    reader.readAsDataURL(blob);
-  });
+  const fontUrl = await loadCairoDataUrl();
   const fontCss = `@font-face{font-family:'Cairo';src:url('${fontUrl}') format('truetype');font-weight:100 900;font-display:block;}`;
   const css = fontCss + invoiceV23Css(settings.primaryColor);
   const source: InvoiceV23Data = { ...data, company: { ...data.company } };
